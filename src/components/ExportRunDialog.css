@@ -1,0 +1,790 @@
+/* Full-viewport portal layer; centering must not inherit workspace columns. */
+body.export-run-dialog-open {
+  overflow: hidden;
+}
+
+.export-run-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  padding: 28px;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 8, 10, 0.76);
+}
+
+.export-run-dialog {
+  width: min(940px, 100%);
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 80% 0%, rgb(var(--accent-rgb) / 0.07), transparent 32%),
+    var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
+}
+
+.export-run-header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: 17px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: rgba(15, 22, 26, 0.96);
+  border-bottom: 1px solid var(--border-soft);
+  backdrop-filter: blur(12px);
+}
+
+.export-run-header span,
+.export-run-section-label {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.export-run-header h2 {
+  margin: 1px 0 0;
+  font-size: 19px;
+}
+
+.export-run-content {
+  padding: 20px;
+  display: grid;
+  gap: 18px;
+}
+
+.export-run-readiness {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.export-run-readiness strong {
+  display: block;
+  margin-top: 1px;
+  font-size: 15px;
+}
+
+.export-run-status {
+  padding: 6px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.export-run-status.ready {
+  color: var(--accent);
+  background: rgb(var(--accent-rgb) / 0.07);
+  border-color: rgb(var(--accent-rgb) / 0.2);
+}
+
+.export-run-status.blocked {
+  color: #e5c98d;
+  background: rgba(240, 182, 77, 0.06);
+  border-color: rgba(240, 182, 77, 0.18);
+}
+
+/* Readiness metrics and placeholder runtime comparison. */
+.export-run-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.export-run-metrics > div,
+.runtime-estimate,
+.run-target {
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+}
+
+.export-run-metrics > div {
+  padding: 10px;
+  display: grid;
+  align-content: start;
+  gap: 1px;
+}
+
+.export-run-metrics span,
+.export-run-metrics small,
+.runtime-estimate small,
+.run-target span,
+.run-target p {
+  color: var(--muted);
+}
+
+.export-run-metrics span {
+  font-size: 11px;
+}
+
+.export-run-metrics strong {
+  overflow: hidden;
+  font: 600 15px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-run-metrics small {
+  font-size: 11px;
+}
+
+.export-run-section {
+  display: grid;
+  gap: 10px;
+}
+
+.export-run-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.export-run-section-heading h3 {
+  margin: 1px 0 0;
+  font-size: 13px;
+}
+
+.runtime-estimates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.runtime-estimate {
+  padding: 13px;
+  display: grid;
+  gap: 3px;
+}
+
+.runtime-estimate-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.runtime-estimate strong {
+  margin-top: 0;
+  font: 600 20px var(--mono);
+}
+
+.runtime-estimate small {
+  font-size: 11px;
+}
+
+.export-run-validation {
+  display: grid;
+  gap: 5px;
+}
+
+.export-run-validation .validation {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.export-run-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.run-target {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.run-target-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+}
+
+.run-target-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.run-target-heading span {
+  font-size: 11px;
+}
+
+.run-target p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.web-search-worker-count {
+  gap: 5px;
+}
+
+.web-search-worker-count > small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* Resumable browser-search progress, controls, and bounded result table. */
+.web-search-progress {
+  padding-top: 10px;
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.web-search-start-actions {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 7px;
+}
+
+.web-search-start-actions button {
+  min-width: 0;
+}
+
+.web-search-progress-heading,
+.web-search-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.web-search-progress-heading > strong {
+  font: 600 11px var(--mono);
+}
+
+.web-search-phase {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent) !important;
+  font-size: 11px;
+}
+
+.web-search-phase.paused,
+.web-search-phase.stopped {
+  color: #e5c98d !important;
+}
+
+.web-search-phase.error {
+  color: #ff9c98 !important;
+}
+
+.web-search-progress progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  appearance: none;
+  background: #080d10;
+  border: 0;
+  border-radius: 99px;
+}
+
+.web-search-progress progress::-webkit-progress-bar {
+  background: #080d10;
+}
+
+.web-search-progress progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 99px;
+}
+
+.web-search-progress progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 99px;
+}
+
+.web-search-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.web-search-stats > div {
+  min-width: 0;
+  padding: 8px;
+  display: grid;
+  gap: 1px;
+  background: #0b1115;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+}
+
+.web-search-stats span {
+  font-size: 11px;
+}
+
+.web-search-stats strong {
+  overflow: hidden;
+  font: 600 11px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.web-search-stats small {
+  color: var(--muted);
+  font: inherit;
+}
+
+.web-search-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.web-search-controls button {
+  min-width: 0;
+}
+
+.web-search-checkpoint-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.web-search-checkpoint-note svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.web-search-clear {
+  align-self: flex-start;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.web-search-clear:hover {
+  color: #ff9c98;
+}
+
+.web-search-results {
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.web-search-results-heading strong {
+  font-size: 11px;
+}
+
+.web-search-results-heading span,
+.web-search-results > small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.web-search-results-scroll {
+  max-height: 190px;
+  overflow: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+}
+
+.web-search-results table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 11px var(--mono);
+}
+
+.web-search-results th,
+.web-search-results td {
+  padding: 6px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.web-search-results th {
+  position: sticky;
+  top: 0;
+  color: var(--muted);
+  background: #0b1115;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.web-search-results tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Native CoordsFinder handoff and shared inspector helpers. */
+.coordsfinder-links {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.coordsfinder-links a {
+  color: var(--accent);
+}
+
+.coordsfinder-actions {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 7px;
+}
+
+.coordsfinder-actions button {
+  width: 100%;
+  min-width: 0;
+}
+
+.export-run-config-preview {
+  border-top: 1px solid var(--border-soft);
+}
+
+.export-run-config-preview summary {
+  padding-top: 10px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.export-run-config-preview pre {
+  max-height: 160px;
+  margin: 10px 0 0;
+  padding: 10px;
+  overflow: auto;
+  color: #b5c1c7;
+  background: #080d10;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font: 11px/1.55 var(--mono);
+  white-space: pre;
+}
+
+.export-inspector {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.export-inspector .inspector-heading span {
+  font-size: 11px;
+}
+
+/* Evidence switches lead the setup with a small inset below the heading. */
+.export-inspector .search-evidence {
+  margin-bottom: 10px;
+  container-type: inline-size;
+}
+
+.export-inspector .search-evidence-heading {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.search-evidence-options {
+  position: relative;
+  padding-left: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.search-evidence-option {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+@container (min-width: 290px) {
+  .search-evidence-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0;
+  }
+
+  .search-evidence-option:last-child {
+    justify-content: flex-end;
+    border-left: 1px solid var(--border);
+    padding-left: 8px;
+  }
+}
+
+.export-inspector .setting-disabled > .field-label > span,
+.export-inspector .setting-disabled > b,
+.export-inspector .setting-disabled > .search-presets-heading,
+.export-inspector .advanced-settings.setting-disabled > summary,
+.export-inspector .advanced-settings.setting-disabled > .field-help,
+.export-inspector .advanced-settings.setting-disabled .check-field,
+.export-inspector input:disabled,
+.export-inspector select:disabled {
+  opacity: .45;
+}
+
+.export-inspector input:disabled,
+.export-inspector select:disabled {
+  cursor: not-allowed;
+}
+
+.export-inspector-footer {
+  position: sticky;
+  bottom: -28px;
+  margin: auto -18px -28px;
+  padding: 18px 18px 20px;
+  background:
+    linear-gradient(to bottom, rgba(15, 22, 26, 0), var(--surface) 18px);
+}
+
+.export-inspector .field-help {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.export-inspector .advanced-settings > .field-help {
+  margin: 0 0 10px;
+}
+
+/* The desktop-first dialog collapses cards rather than introducing page scroll. */
+@media (max-width: 760px) {
+  .export-run-backdrop {
+    padding: 14px;
+  }
+
+  .export-run-dialog {
+    max-height: calc(100vh - 92px);
+  }
+
+  .export-run-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .runtime-estimates,
+  .export-run-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Match the editor's flatter, theme-aware workbench language. */
+.export-run-dialog {
+  background: var(--surface);
+  border-color: #465362;
+  border-radius: 4px;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.58);
+}
+
+.export-run-header {
+  background: #121a23;
+  backdrop-filter: none;
+}
+
+.export-run-header span,
+.export-run-section-label {
+  color: #8996a7;
+  font: 10px var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.export-run-status,
+.export-run-metrics > div,
+.runtime-estimate,
+.run-target,
+.export-run-config-preview pre {
+  border-radius: 3px;
+}
+
+.export-run-status.ready {
+  color: var(--success);
+  background: rgba(101, 214, 154, 0.06);
+  border-color: rgba(101, 214, 154, 0.26);
+}
+
+.export-run-metrics > div,
+.runtime-estimate,
+.run-target {
+  background: transparent;
+  border-color: #34404c;
+}
+
+.runtime-estimate-heading,
+.run-target-heading {
+  color: var(--accent);
+}
+
+.run-target {
+  border-top: 3px solid var(--accent);
+}
+
+.export-run-config-preview pre {
+  background: #0b1118;
+}
+
+.export-inspector-footer {
+  background:
+    linear-gradient(to bottom, rgba(18, 26, 35, 0), var(--surface) 18px);
+}
+
+/* WebCoordsFinder export-dialog theme ---------------------------------------
+ * App-specific dialog rules using the shared workbench palette.
+ */
+.export-run-backdrop {
+  background: rgba(23, 24, 28, 0.82);
+}
+
+.export-run-dialog {
+  color: #fff;
+  background: var(--surface);
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.export-run-header {
+  min-height: 55px;
+  padding: 14px 20px;
+  background: var(--panel-deep);
+  border-color: var(--border-soft);
+}
+
+.export-run-header span,
+.export-run-section-label {
+  color: #8f95a3;
+  font: 11px/1.35 'Avenir Next', 'Segoe UI Variable', 'Trebuchet MS', sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.export-run-header h2 {
+  color: #fff;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.export-run-content {
+  padding: 20px;
+  gap: 20px;
+}
+
+.export-run-status,
+.export-run-metrics > div,
+.runtime-estimate,
+.run-target,
+.web-search-stats > div,
+.web-search-results-scroll,
+.export-run-config-preview pre {
+  background: var(--surface-2);
+  border-color: var(--border);
+  border-radius: 4px;
+}
+
+.export-run-status {
+  padding: 7px 10px;
+}
+
+.export-run-status.ready {
+  color: #fff;
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+}
+
+.export-run-status.blocked {
+  color: #fcfc55;
+  background: var(--surface-2);
+  border-color: #696a48;
+}
+
+.runtime-estimate-heading,
+.run-target-heading,
+.web-search-phase,
+.web-search-checkpoint-note svg,
+.coordsfinder-links a {
+  color: var(--accent);
+}
+
+.run-target {
+  border-top: 4px solid var(--accent);
+}
+
+.web-search-progress progress,
+.web-search-progress progress::-webkit-progress-bar {
+  background: var(--bg);
+  border-radius: 4px;
+}
+
+.web-search-progress progress::-webkit-progress-value,
+.web-search-progress progress::-moz-progress-bar {
+  background: var(--accent-solid);
+  border-radius: 4px;
+}
+
+.web-search-results th,
+.export-run-config-preview pre {
+  background: var(--bg);
+}
+
+.export-inspector-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border-soft);
+}
+
+:root[data-theme='white'] .export-run-status.ready {
+  color: var(--accent-contrast);
+}
+
+/* Offset summaries share the existing cards and native export layout. */
+.export-run-mode {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.export-run-summary-note {
+  margin: -7px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.run-target-native {
+  border-top-color: var(--surface-3);
+}
+
+.run-target-native .run-target-heading {
+  color: var(--muted);
+}
+
+.run-target .validation {
+  font-size: 11px;
+  line-height: 1.45;
+}
