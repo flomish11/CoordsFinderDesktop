@@ -888,6 +888,18 @@ export function localAxesForFace(face: MeshFace): {
   }
 }
 
+/** Identify the flat surface containing a face and its position on it. */
+export function surfacePosition(face: MeshFace): { id: string; u: number; v: number } {
+  const { uAxis, vAxis } = localAxesForFace(face)
+  const { x, y, z } = face.normal
+  // Faces are coplanar when they share a normal and a distance along it.
+  return {
+    id: `${x},${y},${z}:${dot3(face.normal, face.blockCoordinate)}`,
+    u: dot3(uAxis, face.blockCoordinate),
+    v: dot3(vAxis, face.blockCoordinate),
+  }
+}
+
 export function faceCornersLattice(
   face: MeshFace,
 ): [Point3, Point3, Point3, Point3] {

@@ -1,4 +1,5 @@
 import { currentMode } from './domain/focus'
+import { neighbouringJobs } from './domain/combinedMatch'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import {
   LuTriangleAlert as AlertTriangle,
@@ -38,6 +39,7 @@ import {
   faceForLocalNormal,
   isWorldUpResolved,
   sceneLatticeParity,
+  surfacePosition,
   worldAlignedFaceQuad,
 } from './domain/geometry'
 import {
@@ -668,7 +670,7 @@ function App() {
       notify('Select one or more faces first.', 'warning')
       return
     }
-    const analyzable = targets.filter((entry) =>
+    const canAnalyze = (entry: (typeof targets)[number]) =>
       {
         const meshFace = state.document.scene.faces.find(
           (candidate) => candidate.id === entry.faceId,
@@ -685,8 +687,8 @@ function App() {
           face &&
           referenceTextureForFace(entry.blockId, face)
         )
-      },
-    )
+      }
+    const analyzable = targets.filter(canAnalyze)
     if (analyzable.length === 0) {
       notify(
         'Resolve the selected surface axes and choose a supported block profile first.',
@@ -700,7 +702,7 @@ function App() {
       const worker = new Worker(new URL('./workers/analyze.worker.ts', import.meta.url), {
         type: 'module',
       })
-      const jobs: AutoAnalyzeJob[] = analyzable.flatMap((entry) => {
+      const jobsFor = (entries: typeof targets): AutoAnalyzeJob[] => entries.flatMap((entry) => {
         const meshFace = state.document.scene.faces.find(
           (item) => item.id === entry.faceId,
         )
@@ -723,8 +725,18 @@ function App() {
           animationTick: state.document.animationTicks?.[entry.blockId] ?? 1,
           grassTint: entry.blockSettings?.grassTint,
           transforms: variantTransformsForFace(entry.blockId, face),
+          surface: surfacePosition(meshFace),
         }]
       })
+      const mode = currentMode()
+      const jobs = jobsFor(analyzable)
+      if (mode === 'Combined') {
+        // Unselected neighbours help align the grid; their labels stay as they are.
+        const selectedIds = new Set(targets.map((entry) => entry.id))
+        jobs.push(...neighbouringJobs(jobs, jobsFor(state.document.evidence.filter(
+          (entry) => !selectedIds.has(entry.id) && canAnalyze(entry),
+        ))))
+      }
       const requestId = crypto.randomUUID()
       const request: AutoAnalyzeRequest = {
         type: 'analyze',
@@ -733,7 +745,7 @@ function App() {
           state.document.image.src,
           globalThis.location.href,
         ).href,
-        mode: currentMode(),
+        mode,
         size: 96,
         jobs,
         resourcePack: state.document.resourcePack,

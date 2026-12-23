@@ -1,4 +1,4 @@
-import { currentMode, type Mode } from '../domain/focus'
+import { currentMode, modes, saveMode, type Mode } from '../domain/focus'
 import { SavedSearch } from "./SavedSearch"
 import { OffsetInspector } from './OffsetInspector'
 import { TextureDirectionPanel } from './DirectionInspector'
@@ -1538,17 +1538,20 @@ function ReviewFacePreview({
 
 function AnalysisMode({busy}:{busy:boolean}) {
   const [mode,setMode]=useState(currentMode)
-  return <label className="analysis-mode">
+  return <details className="analysis-advanced">
+    <summary>Advanced{mode==='Combined'?'':` · ${mode} mode`}</summary>
+    <label className="analysis-mode">
     <span>Analysis mode</span>
     <select value={mode} disabled={busy} onChange={e=>{
       const value=e.target.value as Mode
-      localStorage.setItem('analysis-mode',value)
+      saveMode(value)
       setMode(value)
     }}>
-      <option>Fast</option><option>Accurate</option><option>Deep</option>
+      {modes.map(name=><option key={name} value={name}>{name==='Combined'?'Combined (recommended)':name}</option>)}
     </select>
-    <small>{mode==='Fast'?'Original single-crop gradient comparison.':mode==='Deep'?'Wider alignment search with size correction.':'Checks nearby crops, texture detail and consistency.'}</small>
-  </label>
+    <small>{mode==='Combined'?'Aligns neighbouring faces together, then cross-checks both matchers.':mode==='Fast'?'Original single-crop gradient comparison.':mode==='Deep'?'Wider alignment search with size correction.':'Checks nearby crops, texture detail and consistency.'}</small>
+    </label>
+  </details>
 }
 
 function ReviewInspector({ busy, onAutoFill }: Pick<InspectorProps, 'busy' | 'onAutoFill'>) {

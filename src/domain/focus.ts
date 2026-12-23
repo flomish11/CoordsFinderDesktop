@@ -1,17 +1,22 @@
 import {computeHomography} from './geometry'
 import type {AutoAnalyzeJob, AutoAnalyzeResult} from './analysisProtocol'
 
-export type Mode = 'Fast' | 'Accurate' | 'Deep'
+export const modes=['Combined','Fast','Accurate','Deep'] as const
+export type Mode = (typeof modes)[number]
+// A new key lets everyone start on Combined, whatever an older version saved.
+const modeKey='analysis-mode-choice'
 export function currentMode(): Mode {
-  const saved=localStorage.getItem('analysis-mode')
-  return saved==='Fast'||saved==='Deep' ? saved : 'Accurate'
+  const saved=localStorage.getItem(modeKey)
+  return modes.find(mode=>mode===saved) ?? 'Combined'
 }
-type Pose={dx:number;dy:number;sx:number;sy:number}
+export function saveMode(mode:Mode){localStorage.setItem(modeKey,mode)}
+export type Pose={dx:number;dy:number;sx:number;sy:number}
 const origin:Pose={dx:0,dy:0,sx:0,sy:0}
 const clamp=(v:number)=>Math.max(0,Math.min(1,v))
 const luma=(a:Uint8ClampedArray,i:number)=>a[i]*.2126+a[i+1]*.7152+a[i+2]*.0722
+// Pass near to search only around a shift already predicted by the surface.
 // Work in texture space. A displacement of one unit is one vanilla texel.
-export function focusMatch(image:ImageData, job:AutoAnalyzeJob, refs:Uint8ClampedArray[], deep:boolean):AutoAnalyzeResult {
+export function focusMatch(image:ImageData, job:AutoAnalyzeJob, refs:Uint8ClampedArray[], deep:boolean, near?:Pose):AutoAnalyzeResult {
   const h=computeHomography([{x:0,y:0},{x:16,y:0},{x:16,y:16},{x:0,y:16}],job.quad)
   const {width:w,height:ht,data}=image
   const sample=new Float32Array(256)
@@ -50,17 +55,19 @@ export function focusMatch(image:ImageData, job:AutoAnalyzeJob, refs:Uint8Clampe
     }
     return total/16
   }
-  const best=templates.map((_,variant)=>({variant,score:-2,pose:origin}))
+  const best=templates.map((_,variant)=>({variant,score:-2,pose:near??origin}))
+  const start=near??origin
   function probe(p:Pose){
-    crop(p)
-    const penalty=.012*Math.hypot(p.dx,p.dy)+.22*(Math.abs(p.sx)+Math.abs(p.sy))
+    // The short guided search can afford five samples per texel to reduce noise.
+    crop(p,near!==undefined)
+    const penalty=.012*Math.hypot(p.dx-start.dx,p.dy-start.dy)+.22*(Math.abs(p.sx)+Math.abs(p.sy))
     best.forEach(b=>{
       const score=compare(templates[b.variant])-penalty
       if(score>b.score){b.score=score;b.pose=p}
     })
   }
-  const range=deep?4:2
-  for(let x=-range;x<=range;x++)for(let y=-range;y<=range;y++)probe({...origin,dx:x/2,dy:y/2})
+  const range=deep?4:2,step=near?.25:.5
+  for(let x=-range;x<=range;x++)for(let y=-range;y<=range;y++)probe({...start,dx:start.dx+x*step,dy:start.dy+y*step})
   // Refine every competing rotation independently, including slight scaling in Deep.
   for(const p of best.map(b=>b.pose)){
     for(const x of [-.25,0,.25])for(const y of [-.25,0,.25])probe({...p,dx:p.dx+x,dy:p.dy+y})
@@ -92,5 +99,5 @@ export function focusMatch(image:ImageData, job:AutoAnalyzeJob, refs:Uint8Clampe
     fit<.28?'Weak texture':stable<3?'Unstable match':undefined
   const gap=winner.score-(best[1]?.score??winner.score)
   const confidence=warning?0:gap*clamp((fit-.17)/.29)*(stable/4)*clamp((16-weak)/13)
-  return {evidenceId:job.evidenceId,scores:best.map(({variant,score})=>({variant,score})),confidence,warning}
+  return {evidenceId:job.evidenceId,scores:best.map(({variant,score})=>({variant,score})),confidence,warning,pose:winner.pose}
 }

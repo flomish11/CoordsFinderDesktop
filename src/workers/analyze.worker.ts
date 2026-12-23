@@ -1,8 +1,10 @@
+import { combinedMatch, type MatchItem } from '../domain/combinedMatch'
 import { focusMatch } from '../domain/focus'
 import type {
   AutoAnalyzeJob,
   AutoAnalyzeRequest,
   AutoAnalyzeResponse,
+  AutoAnalyzeResult,
 } from '../domain/analysisProtocol'
 import {
   applyGrassTint,
@@ -155,6 +157,11 @@ async function analyzeJob(
   }
 }
 
+async function rotatedReferences(job: AutoAnalyzeJob): Promise<Uint8ClampedArray[]> {
+  const reference = await referencePixels(job, 16)
+  return job.transforms.map((transform) => transformPixels(reference.data, 16, transform))
+}
+
 self.onmessage = async (event: MessageEvent<AutoAnalyzeRequest>) => {
   const request = event.data
   if (request.type !== 'analyze') return
@@ -165,11 +172,23 @@ self.onmessage = async (event: MessageEvent<AutoAnalyzeRequest>) => {
   try {
     // The full screenshot is decoded, drawn, and read exactly once per batch.
     const sourcePixels = await decodedPixels(request.sourceUrl)
-    const results = []
-    for (const job of request.jobs) {
+    const results: AutoAnalyzeResult[] = []
+    if (request.mode === 'Combined') {
+      // Neighbours inform each other, so this mode needs the whole batch at once.
+      const items: MatchItem[] = []
+      for (const job of request.jobs) {
+        try {
+          items.push({ job, refs: await rotatedReferences(job) })
+        } catch (error) {
+          // A neighbour is optional, so its missing texture must not stop the run.
+          if (!job.contextOnly) throw error
+        }
+      }
+      results.push(...await combinedMatch(sourcePixels, items, (job) =>
+        analyzeJob(sourcePixels, job, request.size)))
+    } else for (const job of request.jobs) {
       if(request.mode==='Accurate'||request.mode==='Deep'){
-        const ref=await referencePixels(job,16)
-        const refs=job.transforms.map(t=>transformPixels(ref.data,16,t))
+        const refs=await rotatedReferences(job)
         const result=focusMatch(sourcePixels,job,refs,request.mode==='Deep')
         // Independently verify borderline matches at the original 96px scale.
         if(!result.warning && result.confidence<.18) {
