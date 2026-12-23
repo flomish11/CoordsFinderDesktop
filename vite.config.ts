@@ -5,13 +5,14 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // Keep the PWA shell fully local, including the bundled texture atlas and
 // scanner WASM used after the application has been installed.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     // Compile the bundled information pages from MDX before React transforms
     // their generated JSX. The content is never fetched or parsed at runtime.
     { enforce: 'pre', ...mdx() },
     react({ include: /\.(?:js|jsx|ts|tsx|mdx)$/ }),
-    VitePWA({
+    // The desktop app serves its own files, so it needs no service worker.
+    mode !== 'desktop' && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
@@ -39,8 +40,10 @@ export default defineConfig({
       },
     }),
   ],
+  // Go embeds this folder in the executable (see desktop/server.go).
+  build: mode === 'desktop' ? { outDir: 'desktop/web', emptyOutDir: true } : {},
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
   },
-})
+}))

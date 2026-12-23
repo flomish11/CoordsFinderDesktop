@@ -1,5 +1,23 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
-coordsfinder.exe
-WebCoordsFinder.exe
+desktop/web/
 *.tsbuildinfo
+
+# Native engine and compiled apps (published as release downloads)
+desktop/linuxcf
+*.exe
+
+# Logs and local settings
+*.log
+*.local
+.env*
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
